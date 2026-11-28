@@ -115,11 +115,15 @@ jobs:
       - name: kumu を入れる
         run: go install github.com/suru-lang/suru/cmd/kumu@v0.13.0
       - name: 作る
-        # 依存(http)を取ってくる git が改行を CRLF に変えると、組.lock のハッシュと合わなくなるので変えさせない
+        # 依存(http)にはシンボリックリンク(試験/サイト/外.txt)がある。git がふつうのファイルにすると
+        # 組.lock の中身のハッシュと合わなくなるので、本物のシンボリックリンクとして取り出させる
         env:
-          GIT_CONFIG_COUNT: "1"
+          MSYS: winsymlinks:nativestrict
+          GIT_CONFIG_COUNT: "2"
           GIT_CONFIG_KEY_0: core.autocrlf
           GIT_CONFIG_VALUE_0: "false"
+          GIT_CONFIG_KEY_1: core.symlinks
+          GIT_CONFIG_VALUE_1: "true"
         run: |
           export PATH="$(cygpath -u "$(go env GOPATH)")/bin:$PATH"
           kumu 作る
