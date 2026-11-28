@@ -163,7 +163,8 @@ jobs:
         run: |
           [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
           $env:PATH = "C:\Windows\System32;C:\Windows"
-          $env:LOCALAPPDATA = "$env:RUNNER_TEMP\データ"
+          # tar.exe はシステムのコードページ(ランナーは 1252)で道を読むので、データの道は ASCII にする
+          $env:LOCALAPPDATA = "$env:RUNNER_TEMP\data"
           & "$env:D\bin\doko.exe" 35.681236 139.767125
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $out = & "$env:D\bin\example.exe"
