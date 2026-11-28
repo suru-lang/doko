@@ -22,6 +22,9 @@ doko 35.681236 139.767125      # 〒100-0005 東京都千代田区丸の内一�
 doko 35.681236,139.767125      # the form copied from a map app works too
 doko -a 35.681236 139.767125   # every candidate row of the Japan Post data, with readings (kana)
 doko --json 35.681236 139.767125
+doko "35°40'52.4\"N" "139°46'1.6\"E"   # degrees, minutes and seconds
+doko - < log.txt               # one coordinate or NMEA sentence per line
+doko walk.gpx                  # the points of a GPX file
 doko --更新                     # download the latest Japan Post data
 ```
 
@@ -34,7 +37,7 @@ doko --更新                     # download the latest Japan Post data
 | `-h`, `--help`, `--使い方` | Print the usage |
 | `-V`, `--version`, `--版` | Print the version |
 
-Latitude and longitude are decimal degrees, positive for north and east. The postal code data (about 18 MB) is downloaded the first time it is needed, with a note on standard error. Japan Post updates it at the end of each month, so when it is older than 40 days `doko` says so on standard error (and still answers). Opening the zip needs `unzip`, or `tar` (bsdtar on macOS and Windows 10 or later). The exit code is 0 when the postal code is decided, 2 when there are two or more candidates (one line for each postal code, with its town areas), and 1 for an unknown option, coordinates that cannot be read, no connection, or a place outside Japan or on the sea.
+Latitude and longitude are decimal degrees, positive for north and east, or the other forms in [Other input forms](#other-input-forms). The postal code data (about 18 MB) is downloaded the first time it is needed, with a note on standard error. Japan Post updates it at the end of each month, so when it is older than 40 days `doko` says so on standard error (and still answers). Opening the zip needs `unzip`, or `tar` (bsdtar on macOS and Windows 10 or later). The exit code is 0 when the postal code is decided, 2 when there are two or more candidates (one line for each postal code, with its town areas), and 1 for an unknown option, coordinates that cannot be read, no connection, or a place outside Japan or on the sea.
 
 `--json` prints:
 
@@ -43,6 +46,21 @@ Latitude and longitude are decimal degrees, positive for north and east. The pos
 ```
 
 `郵便番号` is `null` when it is not decided; the candidates are always in `候補`.
+
+## Other input forms
+
+- **Degrees, minutes and seconds**: `35°40'52.4"N`, `35°40′52.4″N`, `N35°40'52.4"` or `北35度40分52.4秒`; minutes and seconds may be left out (`35°40.87'N`). S and W (南・西) make the value negative. When the letters are there, the longitude may come first. Do not put spaces inside one value (a space before the letter is fine).
+- **NMEA sentences** from a GPS receiver: `$GPGGA`, `$GPRMC` and `$GPGLL` (any talker, such as `$GN…`). The checksum after `*` is checked. Sentences without a fix, and other sentences such as `$GPGSV`, are skipped.
+- **Standard input** with `-`: one coordinate or NMEA sentence per line. Empty lines and lines starting with `#` are skipped. Lines are answered as they come, so a GPS receiver can be piped in (`gpspipe -r | doko -`).
+- **GPX files** (a name ending in `.gpx`): the `trkpt`, `wpt` and `rtept` points in order.
+
+With `-` and GPX, each output line starts with the coordinate (`35.681236,139.767125`) and a tab (`--json` prints one JSON object per point, which has the coordinate in it). When the same point comes again right after itself, the answer is printed again without asking GSI; between other points `doko` waits 0.2 seconds. A line or point that cannot be read or answered prints `doko: 3行目: …` (`3点目` for GPX) on standard error, and the rest go on. The exit code is 1 if any point failed, else 2 if any had only candidates, else 0.
+
+```sh
+$ printf '35.681236,139.767125\n43.0618 141.3545\n' | doko -
+35.681236,139.767125	〒100-0005 東京都千代田区丸の内一丁目
+43.061800,141.354500	〒060-0001 北海道札幌市中央区北一条西二丁目
+```
 
 ## How the town is matched
 
