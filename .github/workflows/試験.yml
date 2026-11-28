@@ -1,0 +1,58 @@
+# kumu 試験 と kumu 点検 を Linux と macOS で動かし、doko を作って、国土地理院の逆ジオコーダの本物の答えを確かめます。
+name: 試験
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: clang と OpenSSL を入れる(Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang libssl-dev
+      - name: OpenSSL の pkg-config を探せるようにする(macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew list openssl@3 > /dev/null 2>&1 || brew install openssl@3
+          echo "PKG_CONFIG_PATH=$(brew --prefix openssl@3)/lib/pkgconfig" >> "$GITHUB_ENV"
+      - name: kumu と suruc を入れる
+        # @main は Go のモジュールのプロキシが少し前の main を覚えていることがあるので、GitHub から直接取る
+        env:
+          GOPROXY: direct
+          GONOSUMDB: github.com/suru-lang/*
+        run: |
+          go install github.com/suru-lang/suru/cmd/kumu@main
+          go install github.com/suru-lang/suru/cmd/suruc@main
+      - name: 試験
+        run: ~/go/bin/kumu 試験
+      - name: 点検
+        run: ~/go/bin/kumu 点検
+      - name: 作って本物の逆ジオコーダで確かめる
+        run: |
+          ~/go/bin/kumu 作る
+          D="$PWD/出力/doko"
+          check() { want=$1; shift; got=$("$D" "$@"); echo "$* → $got"; [ "$got" = "$want" ]; }
+          check "13101 丸の内一丁目" 35.681236 139.767125
+          check "13101 丸の内一丁目" 35.681236,139.767125
+          check "01101 北一条西二丁目" 43.0618 141.3545
+          check "26104 上本能寺前町" 35.0116 135.7681
+          # 海の上・日本の外・読めない入力・知らないオプションは 1 で終わる
+          ! "$D" 30 150
+          ! "$D" -33.9 151.2
+          ! "$D" 北 139
+          ! "$D" --知らない
+          "$D" --版
