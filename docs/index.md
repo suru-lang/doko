@@ -12,6 +12,13 @@ doko walk.gpx
 The usage of the command is in the [README](https://github.com/suru-lang/doko/blob/main/README.md).
 
 ```{toctree}
+:maxdepth: 1
+:caption: C
+
+c
+```
+
+```{toctree}
 :maxdepth: 2
 :caption: API
 :glob:

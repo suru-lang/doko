@@ -44,6 +44,22 @@ kumu 試験                             # 試験を流す(ネットは要りま�
 郵便番号を見せする
 ```
 
+### 作ってあるファイル
+
+版 0.2.0 から、それぞれの[リリース](https://github.com/suru-lang/doko/releases)に、linux-amd64・linux-arm64・macos-arm64・windows-amd64 用の `doko-版-PLATFORM.tar.gz`(Windows は `.zip`)があります。リリースを公開したときに、ワークフロー `.github/workflows/配布.yml` が作ります。中にはコマンド(`bin/doko`)と C のライブラリ(`lib/`・`include/doko.h`)があります。する も clang も要りませんが、OpenSSL 3 を使います(Linux は `libssl3`、macOS は `brew install openssl@3`、Windows は DLL が入っています)。
+
+### C から
+
+[`libdoko/`](libdoko/README_jp.md) は、ライブラリを C・C++・Python・Go・Rust などから呼べる共有ライブラリ(`libdoko.so`・`.dylib`・`.dll` と `doko.h`)にします。関数は3つです:
+
+```c
+char *doko_address(double latitude, double longitude, const char *data_dir);
+char *doko_json(double latitude, double longitude, const char *data_dir);
+int64_t doko_update(const char *data_dir);
+```
+
+`doko_address(35.681236, 139.767125, "")` は 「〒100-0005 東京都千代田区丸の内一丁目」 です。説明は [libdoko/README_jp.md](libdoko/README_jp.md) にあります。
+
 ## 使い方
 
 ```sh

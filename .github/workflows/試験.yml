@@ -85,3 +85,19 @@ jobs:
         run: |
           ~/go/bin/suruc 道具/照合を確かめる.suru -o 出力/照合を確かめる
           出力/照合を確かめる "$RUNNER_TEMP/データ/doko"
+      - name: C のライブラリを確かめる
+        # libdoko/ を共有ライブラリに組み、試験・点検をして、例/main.c を C から動かして答えを比べる(データは上で取ったもの)
+        working-directory: libdoko
+        env:
+          XDG_DATA_HOME: ${{ runner.temp }}/データ
+        run: |
+          ~/go/bin/kumu 試験
+          ~/go/bin/kumu 点検
+          ~/go/bin/kumu 作る
+          cc 例/main.c -I出力 -L出力 -ldoko -Wl,-rpath,"$PWD/出力" -o 出力/例
+          出力/例 | tee 出力/例.txt
+          grep -qx '〒100-0005 東京都千代田区丸の内一丁目' 出力/例.txt
+          grep -qx '〒799-3404 愛媛県大洲市長浜町沖浦甲' 出力/例.txt
+          grep -q '^{"郵便番号":"0600001","都道府県":"北海道"' 出力/例.txt
+          grep -q '^error: .*その場所の住所は分かりません' 出力/例.txt
+          grep -q '^error: .*緯度『91』は -90 から 90 までです' 出力/例.txt

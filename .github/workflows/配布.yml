@@ -1,0 +1,177 @@
+# Builds the doko command and the C library (libdoko) for Linux, macOS and Windows,
+# and attaches them to the GitHub release when a release is published.
+# On a pull request (and from the Actions tab) it only builds and keeps the files as workflow artifacts.
+# リリースを公開すると、doko のコマンドと C のライブラリを Linux・macOS・Windows 用に作ってリリースに付けます。
+# PR(と Actions の画面から動かしたとき)は作るだけで、ファイルはワークフローの成果物に置きます。
+name: 配布
+
+on:
+  release:
+    types: [published]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Attach to this existing release tag (e.g. v0.2.0); empty = build only / このタグのリリースに付ける(空なら作るだけ)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 22.04 で作ると、古めの glibc(2.35 以上)の Linux でも動く
+          - os: ubuntu-22.04
+            platform: linux-amd64
+          - os: ubuntu-22.04-arm
+            platform: linux-arm64
+          - os: macos-latest
+            platform: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: clang と OpenSSL を入れる(Linux)
+        # 22.04 の clang 14 は opaque pointer の IR を読めないので、apt.llvm.org の clang 18 を入れて CC で選ぶ
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y libssl-dev
+          wget -q https://apt.llvm.org/llvm.sh
+          sudo bash llvm.sh 18
+          echo "CC=clang-18" >> "$GITHUB_ENV"
+      - name: OpenSSL の pkg-config を探せるようにする(macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew list openssl@3 > /dev/null 2>&1 || brew install openssl@3
+          echo "PKG_CONFIG_PATH=$(brew --prefix openssl@3)/lib/pkgconfig" >> "$GITHUB_ENV"
+      - name: kumu を入れる
+        run: go install github.com/suru-lang/suru/cmd/kumu@v0.13.0
+      - name: 作る
+        run: |
+          ~/go/bin/kumu 作る
+          cd libdoko && ~/go/bin/kumu 作る
+      - name: macOS のライブラリの名前を @rpath にする
+        if: runner.os == 'macOS'
+        run: install_name_tool -id @rpath/libdoko.dylib libdoko/出力/libdoko.dylib
+      - name: まとめる
+        id: pack
+        run: |
+          VER=$(sed -n 's/^版 とは 「\(.*\)」$/\1/p' 組.suru)
+          D="doko-$VER-${{ matrix.platform }}"
+          mkdir -p "$D/bin" "$D/lib" "$D/include"
+          cp 出力/doko "$D/bin/"
+          cp libdoko/出力/libdoko.* "$D/lib/"
+          cp libdoko/出力/doko.h "$D/include/"
+          cp libdoko/例/main.c "$D/example.c"
+          cp LICENSE "$D/"
+          cp libdoko/README.md libdoko/README_jp.md "$D/"
+          # まとめたものだけで動くか(本物の地理院と日本郵便のデータで)
+          export XDG_DATA_HOME="$RUNNER_TEMP/データ"
+          "$D/bin/doko" 35.681236 139.767125
+          ${CC:-cc} "$D/example.c" -I"$D/include" -L"$D/lib" -ldoko -Wl,-rpath,"$PWD/$D/lib" -o "$RUNNER_TEMP/例"
+          "$RUNNER_TEMP/例" | tee "$RUNNER_TEMP/例.txt"
+          grep -qx '〒100-0005 東京都千代田区丸の内一丁目' "$RUNNER_TEMP/例.txt"
+          tar -czf "$D.tar.gz" "$D"
+          echo "file=$D.tar.gz" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: ${{ steps.pack.outputs.file }}
+      - name: リリースに付ける
+        if: github.event_name == 'release' || inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: gh release upload "$TAG" "${{ steps.pack.outputs.file }}" --clobber
+
+  # Windows では MSYS2 の UCRT64(clang・lld・Go・OpenSSL)で作る。lld は日本語の道(出力/)に書くのに要る
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            zip
+            mingw-w64-ucrt-x86_64-clang
+            mingw-w64-ucrt-x86_64-lld
+            mingw-w64-ucrt-x86_64-go
+            mingw-w64-ucrt-x86_64-ntldd
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-ca-certificates
+      - name: kumu を入れる
+        run: go install github.com/suru-lang/suru/cmd/kumu@v0.13.0
+      - name: 作る
+        run: |
+          export PATH="$(cygpath -u "$(go env GOPATH)")/bin:$PATH"
+          kumu 作る
+          cd libdoko && kumu 作る
+      - name: まとめる
+        id: pack
+        run: |
+          set -x
+          # Windows の checkout は改行が CRLF のことがあるので \r を除く
+          VER=$(tr -d '\r' < 組.suru | sed -n 's/^版 とは 「\(.*\)」$/\1/p')
+          D="doko-$VER-windows-amd64"
+          mkdir -p "$D/bin" "$D/lib" "$D/include" "$D/etc/ssl"
+          cp 出力/doko.exe "$D/bin/"
+          cp libdoko/出力/libdoko.dll "$D/bin/"
+          cp libdoko/出力/libdoko.dll.a "$D/lib/"
+          cp libdoko/出力/doko.h "$D/include/"
+          cp libdoko/例/main.c "$D/example.c"
+          cp LICENSE "$D/"
+          cp libdoko/README.md libdoko/README_jp.md "$D/"
+          # MSYS2 の DLL(OpenSSL など)を使っていれば、一緒に入れる(Windows の DLL はそのまま)
+          for f in "$D/bin/doko.exe" "$D/bin/libdoko.dll"; do
+            { ntldd -R "$f" || true; } | { grep -i ucrt64 || true; } | sed 's/.*=> \(.*\.dll\).*/\1/' | while read -r dll; do
+              cp -n "$(cygpath -u "$dll")" "$D/bin/" || true
+            done
+          done
+          # MSYS2 の OpenSSL は DLL の場所から ../etc/ssl の証明書を探すので、証明書の束も入れる
+          cp /ucrt64/etc/ssl/cert.pem "$D/etc/ssl/" || cp /ucrt64/etc/ssl/certs/ca-bundle.crt "$D/etc/ssl/cert.pem"
+          ls "$D/bin"
+          clang "$D/example.c" -I"$D/include" -L"$D/lib" -ldoko -o "$D/bin/example.exe"
+          echo "dir=$D" >> "$GITHUB_OUTPUT"
+          echo "file=$D.zip" >> "$GITHUB_OUTPUT"
+      - name: MSYS2 なしで動くか確かめる
+        # PATH を Windows だけにして、まとめたものの doko.exe と例を動かす
+        shell: pwsh
+        env:
+          D: ${{ steps.pack.outputs.dir }}
+        run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          $env:PATH = "C:\Windows\System32;C:\Windows"
+          $env:LOCALAPPDATA = "$env:RUNNER_TEMP\データ"
+          & "$env:D\bin\doko.exe" 35.681236 139.767125
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $out = & "$env:D\bin\example.exe"
+          $out
+          if (-not ($out -contains "〒100-0005 東京都千代田区丸の内一丁目")) { exit 1 }
+          Remove-Item "$env:D\bin\example.exe"
+      - name: zip にする
+        run: |
+          zip -qr "${{ steps.pack.outputs.file }}" "${{ steps.pack.outputs.dir }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-amd64
+          path: ${{ steps.pack.outputs.file }}
+      - name: リリースに付ける
+        if: github.event_name == 'release' || inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        shell: pwsh
+        run: gh release upload "$env:TAG" "${{ steps.pack.outputs.file }}" --clobber
