@@ -1,15 +1,17 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 sugarsweetrobotics(LICENSE)
-# 住所: 緯度経度から日本の住所を答える(doko のライブラリ)。
-# `「住所」 を 読み込む` と書いて、`住所内の町字取得する` のように `住所内の` を付けて使います。
+# The address library of doko: from a latitude and longitude to the Japanese postal code and address (down to the town, 町字).
+# Write `「doko/住所」 を 読み込む` in your file (with doko in `依存`) and use the names with the `住所内の` prefix, like `住所内の住所取得する`.
 #
-#   文群 を 座標解釈する     … 「35.681236,139.767125」 か 「35.681236」 と 「139.767125」 を 座標 にする(読めなければ 失敗 に理由)
-#   座 を 地理院URLにする    … 国土地理院の逆ジオコーダに聞く URL
-#   本文 を 地理院応答解釈する … 逆ジオコーダの答え(JSON)を 町字 にする(日本の外や海の上なら 失敗)
-#   座 を 町字取得する       … 逆ジオコーダに聞いて 町字 を結果にする動作(つながらなければ 失敗)
-#   座 と 字 と デ を 住所答えにする … 町字 と郵便番号データから、郵便番号の候補を選ぶ
-#   座 を 場 で 住所取得する … 逆ジオコーダに聞き、場 のフォルダの郵便番号データで答える動作
-#   答 を 郵便番号群にする   … 答えの郵便番号(1つなら決まり、2つ以上なら候補)
+# It asks the reverse geocoder of the Geospatial Information Authority of Japan (GSI) for the municipality code and the town,
+# then finds the postal code in the postal code data of Japan Post (the `郵便` file of doko), matching the town names by rules 1 to 7 (see the README).
+#
+# Usage:
+#
+# ```suru
+# 座 とは （「35.681236」 と 「139.767125」） を 住所内の座標解釈した 中身
+# 答 とは 座 を 「」 で 住所内の住所取得した 結果
+# ```
 
 「標準」 を 読み込んで 使う
 「JSON」 を 読み込んで 使う
@@ -17,22 +19,28 @@
 「doko/郵便」 を 読み込む
 「doko/照合」 を 読み込む
 
-# 十進の度の緯度(北が正)と経度(東が正)。
+# A latitude and longitude in decimal degrees (north and east are positive).
 座標 とは 緯度 （数） と 経度 （数） の 組
 
-# 国土地理院の逆ジオコーダの答え: 5桁の市区町村コード(muniCd)と町字の名前(lv01Nm、「丸の内一丁目」 など)。
+# The answer of the GSI reverse geocoder: the 5-digit municipality code (muniCd) and the name of the town (lv01Nm, like 「丸の内一丁目」; 「」 where there is none).
 町字 とは 自治体コード （文字列） と 町字名 （文字列） の 組
 
 逆ジオコーダURL とは 「https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress」
 
 # --- 座標を読む ---
 
-# 引数を座標にする。緯度と経度は、十進の度(「35.681236」)か度分秒(「35°40'52.4"N」「35度40分52秒」)で、
-# 「,」 か空白で区切ります。度分秒の中には空白を入れません(北・南・東・西の文字の前の空白はかまいません)。
-# 「N」「S」「E」「W」(か 北・南・東・西)が付いていれば、経度・緯度の順に書いても読みます。
+# Reads command arguments as a 座標. They are joined with spaces and read by `座標文解釈する`; on failure the reason (in Japanese) is in `失敗`.
 文字列 の リスト を 座標解釈する は （座標 と 文字列） の 成否 を 返す
 文群 を 座標解釈する とは （文群 を 「 」 で 結合する） を 座標文解釈する
+例えば （「35.681236,139.767125」 だけ） を 座標解釈する は （35.681236 と 139.767125 の 座標） の 成功 です
+例えば （「35.681236」 と 「139.767125」） を 座標解釈する は （35.681236 と 139.767125 の 座標） の 成功 です
+例えば （「139°46'1.65"E」 と 「35°40'52.45"N」） を 座標解釈する は （（35 + 40 / 60 + 52.45 / 3600） と （139 + 46 / 60 + 1.65 / 3600） の 座標） の 成功 です
+例えば （「91」 と 「0」） を 座標解釈する は 「緯度『91』は -90 から 90 までです」 の 失敗 です
 
+# Reads a latitude and a longitude separated by 「,」 or spaces. Each is decimal degrees (「35.681236」) or degrees, minutes and seconds
+# (「35°40'52.4"N」, 「35°40′52.4″N」, 「N35°40'52.4"」, 「北35度40分52.4秒」; minutes and seconds may be left out).
+# S and W (南・西) make the value negative. When N, S, E or W is written, the longitude may come first.
+# Do not put spaces inside one value (a space before the letter is fine).
 文字列 を 座標文解釈する は （座標 と 文字列） の 成否 を 返す
 文 を 座標文解釈する とは
   もし 語群 の 長さ = 2 ならば 語群 を 二つ解釈する
@@ -63,7 +71,7 @@ x が 半球文字である とは （「N」 と 「S」 と 「E」 と 「W�
   そうでなければ もし 経 の 度値 < -180 または 経 の 度値 > 180 ならば （「経度『」 + 経 の 元 + 「』は -180 から 180 までです」） の 失敗
   そうでなければ （緯 の 度値 と 経 の 度値 の 座標） の 成功
 
-# 読んだ度: 十進の度(南と西は負)・半球の文字(「N」「S」「E」「W」、なければ 「」)・元の文字。
+# One value read by `座標文解釈する`: decimal degrees (negative for S and W), the hemisphere letter (「N」, 「S」, 「E」, 「W」 or 「」) and the text as written.
 度読み とは 度値 （数） と 半球 （文字列） と 元 （文字列） の 組
 
 文字列 を 度数解釈する は （度読み と 文字列） の 成否 を 返す
@@ -140,7 +148,7 @@ v を 成功にする とは v の 成功
 文字列 を 空零数解釈する は （数 と 文字列） の 成否 を 返す
 s を 空零数解釈する とは もし s = 「」 ならば 0 の 成功 そうでなければ s を 数部解釈する
 
-# 十進の数を読む。
+# Reads a decimal number, or fails with 「『s』を数として読めません」.
 文字列 を 数部解釈する は （数 と 文字列） の 成否 を 返す
 s を 数部解釈する とは
   もし （s を 数値確認する） が
@@ -149,21 +157,16 @@ s を 数部解釈する とは
 例えば 「35.5」 を 数部解釈する は 35.5 の 成功 です
 例えば 「北」 を 数部解釈する は 「『北』を数として読めません」 の 失敗 です
 
-例えば （「35.681236,139.767125」 だけ） を 座標解釈する は （35.681236 と 139.767125 の 座標） の 成功 です
-例えば （「35.681236」 と 「139.767125」） を 座標解釈する は （35.681236 と 139.767125 の 座標） の 成功 です
-例えば （「139°46'1.65"E」 と 「35°40'52.45"N」） を 座標解釈する は （（35 + 40 / 60 + 52.45 / 3600） と （139 + 46 / 60 + 1.65 / 3600） の 座標） の 成功 です
-例えば （「91」 と 「0」） を 座標解釈する は 「緯度『91』は -90 から 90 までです」 の 失敗 です
-
 # --- 国土地理院の逆ジオコーダ ---
 
-# 座標を聞く URL。
+# The URL that asks the GSI reverse geocoder about the 座標.
 座標 を 地理院URLにする は 文字列 を 返す
 座 を 地理院URLにする とは
   逆ジオコーダURL + 「?lat=」 + （座 の 緯度 を 文字列化する） + 「&lon=」 + （座 の 経度 を 文字列化する）
 例えば （35.681236 と 139.767125 の 座標） を 地理院URLにする は 「https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=35.681236&lon=139.767125」 です
 
-# 答えの本文 {"results":{"muniCd":"13101","lv01Nm":"丸の内一丁目"}} を 町字 にする。
-# 日本の外や海の上では {} が返ります。市区町村コードは5桁にそろえます(先頭の 0 が落ちていても)。
+# Reads the body of the reverse geocoder's answer, `{"results":{"muniCd":"13101","lv01Nm":"丸の内一丁目"}}`, as a 町字.
+# Outside Japan and on the sea the answer is `{}`, which fails. The municipality code is padded to 5 digits.
 文字列 を 地理院応答解釈する は （町字 と 文字列） の 成否 を 返す
 本文 を 地理院応答解釈する とは
   全体 とは 本文 を JSON解析した 中身
@@ -196,7 +199,7 @@ v を コード読取する とは 「逆ジオコーダの答えに市区町村
 s を 五桁にする とは もし s の 長さ >= 5 ならば s そうでなければ 「0」 + s を 五桁にする
 例えば 「1101」 を 五桁にする は 「01101」 です
 
-# 逆ジオコーダに聞く動作。つながらない・答えが読めない・日本の外なら 失敗 に理由。
+# An action that asks the GSI reverse geocoder for the 町字 of the 座標. It fails with the reason when there is no connection, the answer cannot be read, or the place is outside Japan.
 座標 を 町字取得する は （町字 と 文字列） の 成否 を 返す 入出力動作
 座 を 町字取得する とは 以下の手順です
   r とは （座 を 地理院URLにして クライアント内の取得する） を 試行した 結果
@@ -207,13 +210,15 @@ s を 五桁にする とは もし s の 長さ >= 5 ならば s そうでな�
 
 # --- 郵便番号まで答える ---
 
-# 答え: 座標・逆ジオコーダの町字・合わせた規則(1〜7、0 は郵便番号データにその市区町村がない)・合った郵便番号データの行。
+# An answer: the 座標, the 町字 from the reverse geocoder, the rule that matched (1 to 7; 0 when the postal code data has no rows for the municipality)
+# and the rows of the postal code data that matched (`郵便内の町域行`).
 住所答え とは
   答座標 は 座標 で
   答町字 は 町字 で
   規則 は 数 で
   候補群 は 郵便内の町域行 の リスト の 組
 
+# Chooses the rows of the postal code data for the 町字 (a pure function).
 座標 と 町字 と 郵便内の郵便データ を 住所答えにする は 住所答え を 返す
 座 と 字 と デ を 住所答えにする とは
   もし 行群 = 空 ならば 答座標 は 座 で 答町字 は 字 で 規則 は 0 で 候補群 は 空 の 住所答え
@@ -221,20 +226,25 @@ s を 五桁にする とは もし s の 長さ >= 5 ならば s そうでな�
 ただし 行群 とは デ から （字 の 自治体コード） を 郵便内の市区町村行取得する
 ただし 結 とは 字 の 町字名 と 行群 を 照合内の照合する
 
-# 答えの郵便番号(重ならないように)。1つなら決まり、2つ以上なら候補、なければ空。
+# The postal codes of the answer, without repeats: one when it is decided, two or more when there are only candidates, none when there is no row.
 住所答え を 郵便番号群にする は 文字列 の リスト を 返す
 答 を 郵便番号群にする とは （答 の 候補群 を （r を 受け取って r の 郵便番号 を 返すこと） で 写像する） を 一意にする
 
-# 逆ジオコーダに聞き、場 のフォルダの郵便番号データ(なければ取ってくる)で答える動作。
+# An action that asks the reverse geocoder and answers with the postal code data in the folder (「」 for the default folder; the data is downloaded when it is not there).
 座標 を 文字列 で 住所取得する は （住所答え と 文字列） の 成否 を 返す 入出力動作
 座 を 場 で 住所取得する とは 以下の手順です
   r とは 座 を 町字取得した 結果
   もし r が
     e の 失敗 ならば e の 失敗 を 結果にする
     字 の 成功 ならば 以下の手順です
-      d とは （場 を 郵便内のデータ用意する） を 試行した 結果
+      置 とは 場 を 郵便内のデータ置場決定した 結果
+      d とは （置 を 郵便内のデータ用意する） を 試行した 結果
       もし d が
         e の 失敗 ならば e の 失敗 を 結果にする
         デ の 成功 ならば （座 と 字 と デ を 住所答えにする） の 成功 を 結果にする
       以上です
   以上です
+
+逆ジオコーダURL と 半球付けする と 半球文字である と 二つ解釈する と 度数解釈する と 度読み作成する と 度記号整理する
+  と 半球英字にする と 度分秒解釈する と 負にする と 成功にする と 度分秒組立する と 空零数解釈する
+  と 結果部解釈する と 町字名整理する と コード読取する と 五桁にする は 非公開とする

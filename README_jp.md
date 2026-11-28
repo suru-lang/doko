@@ -2,17 +2,46 @@
 
 # doko
 
-ここはどこ? 日本語プログラミング言語 [する](https://github.com/suru-lang/suru) で書いた、緯度経度(GPS)から日本の住所と郵便番号を答えるコマンドです。ほかの する のプログラムから読める `「住所」` のライブラリでもあります。
+ここはどこ? 日本語プログラミング言語 [する](https://github.com/suru-lang/suru) で書いた、緯度経度(GPS)から日本の住所と郵便番号を答えるコマンドです。ほかの する のプログラムから読める `「doko/住所」` のライブラリでもあります。
 
-段階に分けて作っています(計画: [#1](https://github.com/suru-lang/doko/issues/1))。この版は、国土地理院の逆ジオコーダに市区町村コードと町字(丁目まで)を聞き、日本郵便の郵便番号データで郵便番号を引きます。入力の形(度分秒・NMEA・GPX)は次の段階で増やします。
+国土地理院の逆ジオコーダに市区町村コードと町字(丁目まで)を聞き、日本郵便の郵便番号データで郵便番号を引きます。十進の度・度分秒・GPS の受信機の NMEA の文・標準入力の行・GPX ファイルを読みます(計画: [#1](https://github.com/suru-lang/doko/issues/1))。
 
-## 作り方
+## 入れ方と作り方
 
-[kumu](https://github.com/suru-lang/suru/blob/main/README_jp.md) で作ります(する 0.13.0 以上と、HTTPS のための OpenSSL が要ります):
+[kumu](https://github.com/suru-lang/suru/blob/main/README_jp.md) で入れます(する 0.13.0 以上と、HTTPS のための OpenSSL が要ります):
 
 ```sh
-kumu 作る      # このリポジトリの写しで: 出力/doko を作る
-kumu 試験      # 試験を流す(ネットは要りません)
+kumu 導入 github.com/suru-lang/doko   # 最新の版を作って ~/.local/bin に doko を置く
+kumu 作る                             # このリポジトリの写しで: 出力/doko を作る
+kumu 導入                             # 写しで: 作ったものを ~/.local/bin に置く
+kumu 試験                             # 試験を流す(ネットは要りません)
+```
+
+`kumu 導入` は、PATH に `~/.local/bin` がなければ足し方を出します。`--先 フォルダ` で別の場所に置けます。
+
+### ライブラリとして
+
+ほかの する のプログラムから、`「doko/住所」`(緯度経度から住所と郵便番号)・`「doko/入力」`(NMEA の文と GPX ファイル)・`「doko/郵便」`(日本郵便のデータ)のライブラリを読めます(「API ドキュメント」を見てください)。`組.suru` の `依存` にこのリポジトリを足します:
+
+```suru
+依存 とは 「github.com/suru-lang/doko」
+```
+
+```suru
+「標準」 を 読み込んで 使う
+「doko/住所」 を 読み込む
+
+# 東京駅の郵便番号を出す
+郵便番号を見せする は 数 を 返す 入出力動作
+郵便番号を見せする とは 以下の手順です
+  座 とは 「35°40'52.4"N 139°46'1.6"E」 を 住所内の座標文解釈して 取出する
+  r とは 座 を 「」 で 住所内の住所取得した 結果
+  もし r が
+    答 の 成功 ならば （答 を 住所内の郵便番号群にする） を 「・」 で 結合して 表示する
+    e の 失敗 ならば e を 表示する
+  以上です
+
+郵便番号を見せする
 ```
 
 ## 使い方
@@ -80,6 +109,17 @@ $ printf '35.681236,139.767125\n43.0618 141.3545\n' | doko -
 
 - 国土地理院の逆ジオコーダ(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress`、キー不要)。
 - 日本郵便の郵便番号データ(`https://www.post.japanpost.jp/service/search/zipcode/download/utf/zip/utf_ken_all.zip`、UTF-8・1レコード1行)。
+
+## API ドキュメント
+
+ライブラリの API ドキュメントは、`住所.suru`・`入力.suru`・`郵便.suru`(`組.suru` の `文書` に書いたファイル)の注釈から作ります。それぞれのファイルの頭の注釈と、公開の定義のすぐ上の注釈で、英語で書いています。https://suru-lang-doko.readthedocs.io/en/latest/ で公開します。
+
+```sh
+kumu 文書                                                            # docs/api/住所.md・入力.md・郵便.md を書く
+pip install -r docs/requirements.txt && sphinx-build docs docs/_build   # docs/_build に HTML
+```
+
+`docs/` と `.readthedocs.yaml` は `kumu 文書 --雛形` が書いたものです。Read the Docs はビルドのたびに kumu 0.13.0 を取ってきて、`kumu 文書 --出力 docs/api` を流してから Sphinx を動かすので、作ったページはコミットしません。エディタのホバーにも同じ説明が出ます。
 
 ## ライセンス
 

@@ -1,19 +1,18 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 sugarsweetrobotics(LICENSE)
-# 入力: 緯度経度の書いてある行・NMEA の文・GPX ファイルを読む(純粋な関数)。
-# `「doko/入力」 を 読み込む` と書いて、`入力内の行解釈する` のように `入力内の` を付けて使います。
+# The input library of doko: reads lines of coordinates, NMEA sentences of a GPS receiver and GPX files (pure functions).
+# Write `「doko/入力」 を 読み込む` in your file and use the names with the `入力内の` prefix, like `入力内の行解釈する`.
 #
-#   行 を 行解釈する     … 1行を読む。座標なら （座 の 有） の 成功、飛ばす行なら 無 の 成功、読めなければ 失敗
-#   文 を NMEA解釈する   … NMEA の文($GPGGA・$GPRMC・$GPGLL)を読む(ほかの文や、位置の決まっていない文は 無)
-#   文 を GPX解釈する    … GPX の trkpt・wpt・rtept の点を順に読む
-#   引数 を 引数座標解釈する … コマンドの引数(座標か NMEA の文1つ)を座標にする
+# A point is `（座 の 有） の 成功` (a `住所内の座標`), `無 の 成功` for something to skip (an empty line, a comment, a sentence without a fix),
+# or `失敗` with the reason (in Japanese).
 
 「標準」 を 読み込んで 使う
 「doko/住所」 を 読み込む
 
 # --- 1行 ---
 
-# 空の行と 「#」 で始まる行は飛ばします。「$」 で始まれば NMEA の文、そうでなければ 「35.681236,139.767125」 のような座標です。
+# Reads one line. Empty lines and lines starting with 「#」 are skipped; a line starting with 「$」 is an NMEA sentence (`NMEA解釈する`),
+# and anything else is a coordinate like 「35.681236,139.767125」 (`住所内の座標文解釈する`).
 文字列 を 行解釈する は （（住所内の座標 の 有無） と 文字列） の 成否 を 返す
 行 を 行解釈する とは
   もし 整 = 「」 または 整 が 「#」 で 先頭一致である ならば 無 の 成功
@@ -29,7 +28,7 @@
   座 とは 文 を 住所内の座標文解釈した 中身
   （座 の 有） の 成功
 
-# コマンドの引数: 「$」 で始まれば NMEA の文1つ、そうでなければ緯度と経度。
+# Reads command arguments: one NMEA sentence when they start with 「$」 (a sentence without a fix fails), else a latitude and longitude.
 文字列 の リスト を 引数座標解釈する は （住所内の座標 と 文字列） の 成否 を 返す
 xs を 引数座標解釈する とは
   もし 文 が 「$」 で 先頭一致である ならば （文 を NMEA解釈する） を 位置必須化する
@@ -46,8 +45,8 @@ r を 位置必須化する とは
 
 # --- NMEA ---
 
-# 「$GPGGA,…*47」 の 「*」 の後ろの検査和(「$」 と 「*」 の間の字の排他的論理和、16進2桁)を確かめてから読みます。
-# 話し手(GP・GN・GL など)は問いません。
+# Reads an NMEA sentence: GGA, RMC or GLL from any talker (GP, GN, GL, …). The checksum after 「*」 is checked when it is there.
+# Sentences without a fix and other sentences (like GSV) give `無`.
 文字列 を NMEA解釈する は （（住所内の座標 の 有無） と 文字列） の 成否 を 返す
 文 を NMEA解釈する とは
   もし 和部 ≠ 「」 かつ （和部 を 大文字にする） ≠ （本文 を 検査和にする） ならば （「NMEA の文の検査和が合いません(」 + 和部 + 「 のはずが 」 + （本文 を 検査和にする） + 「)」） の 失敗
@@ -112,7 +111,7 @@ s を 度分欄解釈する とは
   mv とは 分字 を 住所内の数部解釈した 中身
   （dv + mv / 60） の 成功
 
-# 「$」 と 「*」 の間の字の排他的論理和を16進2桁(大文字)にする。
+# The NMEA checksum of the text between 「$」 and 「*」: the XOR of its characters, as two uppercase hexadecimal digits.
 文字列 を 検査和にする は 文字列 を 返す
 s を 検査和にする とは 和 を 十六進二桁にする
 ただし 和 とは （s を 文字分解する） を 0 から （a と c を 受け取って a を （c を 文字コードにする） で 排他的論理和にする を 返すこと） で 畳み込みする
@@ -125,7 +124,7 @@ n を 十六進二桁にする とは （字表 から （（n を 16 で 商に
 
 # --- GPX ---
 
-# GPX の文書から、trkpt・wpt・rtept の lat と lon を順に読む(1つの点ごとに、座標か読めない理由)。
+# Reads the lat and lon of the trkpt, wpt and rtept points of a GPX document, in order (a point without them fails).
 文字列 を GPX解釈する は （（住所内の座標 の 有無） と 文字列） の 成否 の リスト を 返す
 文書 を GPX解釈する とは （（片群 から GPX点であること で 選別する） を GPX点読みすること で 写像する）
 ただし 片群 とは （文書 を （10 を 文字にする） から 「 」 へ 置換して （13 を 文字にする） から 「 」 へ 置換して （9 を 文字にする） から 「 」 へ 置換する） を 「<」 で 分割する
@@ -157,3 +156,6 @@ n を 十六進二桁にする とは （字表 から （（n を 16 で 商に
   そうでなければ 区 の 残り を 鍵 で 結合する
 ただし 鍵 とは 「 」 + 名 + 「=」
 ただし 区 とは （片 を 「 = 」 から 「=」 へ 置換して 「= 」 から 「=」 へ 置換する） を 鍵 で 分割する
+
+座標有化する と 位置必須化する と 有効化する と 欄取得する と NMEA位置にする と NMEA座標作成する と 符号付けする
+  と 度分欄解釈する と 度分足しする と 十六進二桁にする と GPX点である と GPX点読みする と 属性取得する と 属性後取得する は 非公開とする
