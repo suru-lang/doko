@@ -128,7 +128,7 @@ The rows for floors of buildings are not used. `道具/照合の例.tsv` has 300
 
 ## API documentation
 
-The API documentation of the libraries is made from the comments in `住所.suru`, `入力.suru` and `郵便.suru` (the files named by `文書` in `組.suru`): the head comment of each file and the comment right above each public definition, written in English. It is published at https://suru-lang-doko.readthedocs.io/en/latest/.
+The API documentation of the libraries is made from the comments in `住所.suru`, `入力.suru` and `郵便.suru` (the files named by `文書` in `組.suru`): the head comment of each file and the comment right above each public definition, written in English. It is published at https://doko.readthedocs.io/en/latest/.
 
 ```sh
 kumu 文書                                                            # writes docs/api/住所.md, 入力.md and 郵便.md

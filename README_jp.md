@@ -128,7 +128,7 @@ $ printf '35.681236,139.767125\n43.0618 141.3545\n' | doko -
 
 ## API ドキュメント
 
-ライブラリの API ドキュメントは、`住所.suru`・`入力.suru`・`郵便.suru`(`組.suru` の `文書` に書いたファイル)の注釈から作ります。それぞれのファイルの頭の注釈と、公開の定義のすぐ上の注釈で、英語で書いています。https://suru-lang-doko.readthedocs.io/en/latest/ で公開します。
+ライブラリの API ドキュメントは、`住所.suru`・`入力.suru`・`郵便.suru`(`組.suru` の `文書` に書いたファイル)の注釈から作ります。それぞれのファイルの頭の注釈と、公開の定義のすぐ上の注釈で、英語で書いています。https://doko.readthedocs.io/en/latest/ で公開します。
 
 ```sh
 kumu 文書                                                            # docs/api/住所.md・入力.md・郵便.md を書く
