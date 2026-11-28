@@ -67,6 +67,22 @@ jobs:
           ! "$D" 北 139
           ! "$D" --知らない
           "$D" --版
+          # 度分秒と NMEA の文
+          check "〒100-0005 東京都千代田区丸の内一丁目" "35°40'52.45\"N" "139°46'1.65\"E"
+          check "〒100-0005 東京都千代田区丸の内一丁目" '$GPGGA,092750.000,3540.8742,N,13946.0275,E,1,8,1.03,61.7,M,55.2,M,,*6F'
+          # 標準入力の行(読めない行は知らせて続け、終了コードは 1)
+          printf '# 東京駅\n35.681236,139.767125\n35.681236,139.767125\nabc\n43.0618 141.3545\n' > "$RUNNER_TEMP/記録.txt"
+          set +e; got=$("$D" - < "$RUNNER_TEMP/記録.txt"); rc=$?; set -e
+          printf '%s\n' "$got"
+          [ "$rc" = 1 ]
+          [ "$(printf '%s\n' "$got" | wc -l | tr -d ' ')" = 3 ]
+          [ "$(printf '%s\n' "$got" | tail -1 | cut -f1)" = "43.061800,141.354500" ]
+          [ "$(printf '%s\n' "$got" | tail -1 | cut -f2)" = "〒060-0001 北海道札幌市中央区北一条西二丁目" ]
+          # GPX
+          printf '<gpx><wpt lat="35.0116" lon="135.7681"/><trk><trkseg><trkpt lat="26.2124" lon="127.6809"></trkpt></trkseg></trk></gpx>\n' > "$RUNNER_TEMP/道.gpx"
+          "$D" --json "$RUNNER_TEMP/道.gpx" | tee "$RUNNER_TEMP/道.json"
+          grep -q '"郵便番号":"6040925"' "$RUNNER_TEMP/道.json"
+          grep -q '"郵便番号":"9000021"' "$RUNNER_TEMP/道.json"
       - name: 照合の例を最新の郵便番号データで照らす
         # 道具/照合の例.tsv の300か所(地理院の本物の町字)が、取ってきたばかりの日本郵便のデータでも同じ郵便番号になるか
         run: |
