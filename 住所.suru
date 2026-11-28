@@ -18,7 +18,7 @@
 # 国土地理院の逆ジオコーダの答え: 5桁の市区町村コード(muniCd)と町字の名前(lv01Nm、「丸の内一丁目」 など)。
 町字 とは 自治体コード （文字列） と 町字名 （文字列） の 組
 
-地理院の逆ジオコーダ とは 「https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress」
+逆ジオコーダURL とは 「https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress」
 
 # --- 座標を読む ---
 
@@ -54,7 +54,7 @@
 # 座標を聞く URL。
 座標 を 地理院URLにする は 文字列 を 返す
 座 を 地理院URLにする とは
-  地理院の逆ジオコーダ + 「?lat=」 + （座 の 緯度 を 文字列化する） + 「&lon=」 + （座 の 経度 を 文字列化する）
+  逆ジオコーダURL + 「?lat=」 + （座 の 緯度 を 文字列化する） + 「&lon=」 + （座 の 経度 を 文字列化する）
 例えば （35.681236 と 139.767125 の 座標） を 地理院URLにする は 「https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=35.681236&lon=139.767125」 です
 
 # 答えの本文 {"results":{"muniCd":"13101","lv01Nm":"丸の内一丁目"}} を 町字 にする。
