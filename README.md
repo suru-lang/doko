@@ -4,7 +4,7 @@
 
 Where am I? A command, written in the Japanese programming language [Suru](https://github.com/suru-lang/suru), that answers the Japanese address and postal code for GPS coordinates. It is also a library, `「住所」`, that other Suru programs can read.
 
-It is being built in stages (plan: [#1](https://github.com/suru-lang/doko/issues/1)). This version asks the reverse geocoder of the Geospatial Information Authority of Japan (GSI) for the municipality code and the town (chōme), and looks up the prefecture and municipality names in the postal code data of Japan Post. The postal code itself comes in the next stage.
+It is being built in stages (plan: [#1](https://github.com/suru-lang/doko/issues/1)). This version asks the reverse geocoder of the Geospatial Information Authority of Japan (GSI) for the municipality code and the town (chōme), and finds the postal code in the postal code data of Japan Post. More input forms (degrees-minutes-seconds, NMEA, GPX) come in the next stage.
 
 ## Building
 
@@ -18,19 +18,45 @@ kumu 試験      # runs the tests (no network needed)
 ## Usage
 
 ```sh
-doko 35.681236 139.767125      # 13101 東京都千代田区丸の内一丁目
+doko 35.681236 139.767125      # 〒100-0005 東京都千代田区丸の内一丁目
 doko 35.681236,139.767125      # the form copied from a map app works too
+doko -a 35.681236 139.767125   # every candidate row of the Japan Post data, with readings (kana)
+doko --json 35.681236 139.767125
 doko --更新                     # download the latest Japan Post data
 ```
 
 | Option | Meaning |
 |---|---|
+| `-a`, `--all`, `--すべて` | Print the municipality code, the town from GSI and the rule that matched, then every candidate row with readings |
+| `--json` | Print one JSON object (below) |
 | `--更新`, `--update` | Download the latest postal code data of Japan Post (with coordinates: before answering) |
 | `--データ`, `--data` folder | The folder for the postal code data (default `$XDG_DATA_HOME/doko`, or `~/.local/share/doko`; `%LOCALAPPDATA%\doko` on Windows) |
 | `-h`, `--help`, `--使い方` | Print the usage |
 | `-V`, `--version`, `--版` | Print the version |
 
-Latitude and longitude are decimal degrees, positive for north and east. The postal code data (about 18 MB) is downloaded the first time it is needed, with a note on standard error. Japan Post updates it at the end of each month, so when it is older than 40 days `doko` says so on standard error (and still answers). Opening the zip needs `unzip`, or `tar` (bsdtar on macOS and Windows 10 or later). The exit code is 0 on success, and 1 for an unknown option, coordinates that cannot be read, no connection, or a place outside Japan or on the sea.
+Latitude and longitude are decimal degrees, positive for north and east. The postal code data (about 18 MB) is downloaded the first time it is needed, with a note on standard error. Japan Post updates it at the end of each month, so when it is older than 40 days `doko` says so on standard error (and still answers). Opening the zip needs `unzip`, or `tar` (bsdtar on macOS and Windows 10 or later). The exit code is 0 when the postal code is decided, 2 when there are two or more candidates (one line for each postal code, with its town areas), and 1 for an unknown option, coordinates that cannot be read, no connection, or a place outside Japan or on the sea.
+
+`--json` prints:
+
+```json
+{"郵便番号":"1000005","都道府県":"東京都","市区町村":"千代田区","町字":"丸の内一丁目","自治体コード":"13101","緯度":35.681236,"経度":139.767125,"規則":3,"候補":[{"郵便番号":"1000005","町域":"丸の内（次のビルを除く）","町域読み":"マルノウチ（ツギノビルヲノゾク）"}]}
+```
+
+`郵便番号` is `null` when it is not decided; the candidates are always in `候補`.
+
+## How the town is matched
+
+GSI gives a town name like `丸の内一丁目`, and the Japan Post data has town areas like `丸の内（次のビルを除く）` (one postal code for every chōme, and one for each floor of some buildings). `照合.suru` compares them after normalizing both (full-width digits and kanji numerals to digits, `ヶ` to `ケ`, without `大字` and a leading `字`), and takes the first of these rules that finds a row:
+
+1. The same name (or the name with `町`).
+2. The same name without the `…丁目` at the end.
+3. A town area with a note in parentheses: the one whose chōme range (`（１〜１９丁目）`) has the chōme, else `（その他）` or `（…を除く）`, else all of them.
+4. The longest town area that the name begins with.
+5. The town areas that begin with the name (`長浜町沖浦` → `長浜町沖浦甲`, `乙`, `丙`).
+6. The row `以下に掲載がない場合` of the municipality.
+7. Every row of the municipality.
+
+The rows for floors of buildings are not used. `道具/照合の例.tsv` has 300 real places collected from GSI on 2026-11-28; CI checks them against the latest Japan Post data with `道具/照合を確かめる.suru`. GSI does not give the banchi (lot number), so where Japan Post splits a town by banchi, `doko` answers the `（その他）` row (`-a` shows the others).
 
 ## Data sources
 
