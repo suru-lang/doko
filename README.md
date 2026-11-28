@@ -2,17 +2,46 @@
 
 # doko
 
-Where am I? A command, written in the Japanese programming language [Suru](https://github.com/suru-lang/suru), that answers the Japanese address and postal code for GPS coordinates. It is also a library, `「住所」`, that other Suru programs can read.
+Where am I? A command, written in the Japanese programming language [Suru](https://github.com/suru-lang/suru), that answers the Japanese address and postal code for GPS coordinates. It is also a library, `「doko/住所」`, that other Suru programs can read.
 
-It is being built in stages (plan: [#1](https://github.com/suru-lang/doko/issues/1)). This version asks the reverse geocoder of the Geospatial Information Authority of Japan (GSI) for the municipality code and the town (chōme), and finds the postal code in the postal code data of Japan Post. More input forms (degrees-minutes-seconds, NMEA, GPX) come in the next stage.
+It asks the reverse geocoder of the Geospatial Information Authority of Japan (GSI) for the municipality code and the town (chōme), and finds the postal code in the postal code data of Japan Post. It reads decimal degrees, degrees-minutes-seconds, NMEA sentences of a GPS receiver, lines on standard input and GPX files (plan: [#1](https://github.com/suru-lang/doko/issues/1)).
 
-## Building
+## Installing and building
 
 With [kumu](https://github.com/suru-lang/suru/blob/main/README.md) (Suru 0.13.0 or later, and OpenSSL for HTTPS):
 
 ```sh
-kumu 作る      # in a clone of this repository: makes 出力/doko
-kumu 試験      # runs the tests (no network needed)
+kumu 導入 github.com/suru-lang/doko   # build the newest version and put doko in ~/.local/bin
+kumu 作る                             # in a clone of this repository: makes 出力/doko
+kumu 導入                             # in a clone: put that build in ~/.local/bin
+kumu 試験                             # runs the tests (no network needed)
+```
+
+`kumu 導入` says how to add `~/.local/bin` to PATH if it is missing, and `--先 フォルダ` puts doko somewhere else.
+
+### As a library
+
+Other Suru programs can read the libraries `「doko/住所」` (coordinates to the address and postal code), `「doko/入力」` (NMEA sentences and GPX files) and `「doko/郵便」` (the Japan Post data); see "API documentation". Add this repository to `依存` in your `組.suru`:
+
+```suru
+依存 とは 「github.com/suru-lang/doko」
+```
+
+```suru
+「標準」 を 読み込んで 使う
+「doko/住所」 を 読み込む
+
+# 東京駅の郵便番号を出す === print the postal code of Tokyo Station
+郵便番号を見せする は 数 を 返す 入出力動作
+郵便番号を見せする とは 以下の手順です
+  座 とは 「35°40'52.4"N 139°46'1.6"E」 を 住所内の座標文解釈して 取出する
+  r とは 座 を 「」 で 住所内の住所取得した 結果
+  もし r が
+    答 の 成功 ならば （答 を 住所内の郵便番号群にする） を 「・」 で 結合して 表示する
+    e の 失敗 ならば e を 表示する
+  以上です
+
+郵便番号を見せする
 ```
 
 ## Usage
@@ -80,6 +109,17 @@ The rows for floors of buildings are not used. `道具/照合の例.tsv` has 300
 
 - The reverse geocoder of the Geospatial Information Authority of Japan (`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress`, no key needed).
 - The postal code data of Japan Post (`https://www.post.japanpost.jp/service/search/zipcode/download/utf/zip/utf_ken_all.zip`, UTF-8, one record per line).
+
+## API documentation
+
+The API documentation of the libraries is made from the comments in `住所.suru`, `入力.suru` and `郵便.suru` (the files named by `文書` in `組.suru`): the head comment of each file and the comment right above each public definition, written in English. It is published at https://suru-lang-doko.readthedocs.io/en/latest/.
+
+```sh
+kumu 文書                                                            # writes docs/api/住所.md, 入力.md and 郵便.md
+pip install -r docs/requirements.txt && sphinx-build docs docs/_build   # HTML in docs/_build
+```
+
+`docs/` and `.readthedocs.yaml` were written by `kumu 文書 --雛形`. On every build, Read the Docs downloads kumu 0.13.0, runs `kumu 文書 --出力 docs/api` and then Sphinx, so the generated pages are not committed. The editor hover shows the same descriptions.
 
 ## License
 
