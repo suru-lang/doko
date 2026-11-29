@@ -8,7 +8,7 @@
 
 ## 入れ方と作り方
 
-[kumu](https://github.com/suru-lang/suru/blob/main/README_jp.md) で入れます(する 0.13.0 以上と、HTTPS のための OpenSSL が要ります):
+[kumu](https://github.com/suru-lang/suru/blob/main/README_jp.md) で入れます(する 0.13.2 以上と、HTTPS のための OpenSSL が要ります):
 
 ```sh
 kumu 導入 github.com/suru-lang/doko   # 最新の版を作って ~/.local/bin に doko を置く
@@ -135,7 +135,7 @@ kumu 文書                                                            # docs/ap
 pip install -r docs/requirements.txt && sphinx-build docs docs/_build   # docs/_build に HTML
 ```
 
-`docs/` と `.readthedocs.yaml` は `kumu 文書 --雛形` が書いたものです。Read the Docs はビルドのたびに kumu 0.13.0 を取ってきて、`kumu 文書 --出力 docs/api` を流してから Sphinx を動かすので、作ったページはコミットしません。エディタのホバーにも同じ説明が出ます。
+`docs/` と `.readthedocs.yaml` は `kumu 文書 --雛形` が書いたものです。Read the Docs はビルドのたびに kumu 0.13.2 を取ってきて、`kumu 文書 --出力 docs/api` を流してから Sphinx を動かすので、作ったページはコミットしません。エディタのホバーにも同じ説明が出ます。
 
 ## ライセンス
 

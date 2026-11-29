@@ -25,7 +25,7 @@ libdoko は、[doko](https://github.com/suru-lang/doko) のライブラリを、
 
 ### 自分で作る
 
-[する](https://github.com/suru-lang/suru) 0.13.0 以上(と、doko と同じく OpenSSL)で:
+[する](https://github.com/suru-lang/suru) 0.13.2 以上(と、doko と同じく OpenSSL)で:
 
 ```sh
 cd libdoko

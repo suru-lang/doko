@@ -8,7 +8,7 @@ It asks the reverse geocoder of the Geospatial Information Authority of Japan (G
 
 ## Installing and building
 
-With [kumu](https://github.com/suru-lang/suru/blob/main/README.md) (Suru 0.13.0 or later, and OpenSSL for HTTPS):
+With [kumu](https://github.com/suru-lang/suru/blob/main/README.md) (Suru 0.13.2 or later, and OpenSSL for HTTPS):
 
 ```sh
 kumu 導入 github.com/suru-lang/doko   # build the newest version and put doko in ~/.local/bin
@@ -135,7 +135,7 @@ kumu 文書                                                            # writes 
 pip install -r docs/requirements.txt && sphinx-build docs docs/_build   # HTML in docs/_build
 ```
 
-`docs/` and `.readthedocs.yaml` were written by `kumu 文書 --雛形`. On every build, Read the Docs downloads kumu 0.13.0, runs `kumu 文書 --出力 docs/api` and then Sphinx, so the generated pages are not committed. The editor hover shows the same descriptions.
+`docs/` and `.readthedocs.yaml` were written by `kumu 文書 --雛形`. On every build, Read the Docs downloads kumu 0.13.2, runs `kumu 文書 --出力 docs/api` and then Sphinx, so the generated pages are not committed. The editor hover shows the same descriptions.
 
 ## License
 

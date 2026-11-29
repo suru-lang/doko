@@ -3,7 +3,7 @@
 # The postal code library of doko: downloads the postal code data of Japan Post (utf_ken_all.zip, UTF-8, one record per line), keeps it on this computer and looks it up.
 # Write `「doko/郵便」 を 読み込む` in your file and use the names with the `郵便内の` prefix, like `郵便内のデータ用意する`.
 #
-# The data is kept as utf_ken_all.csv and fetched.txt (the download time) in a folder, by default `$XDG_DATA_HOME/doko`
+# The data is kept as utf_ken_all.csv and 取得時刻.txt (the download time) in a folder, by default `$XDG_DATA_HOME/doko`
 # (or `~/.local/share/doko`; `%LOCALAPPDATA%\doko` on Windows). Opening the zip needs `unzip` or `tar`.
 
 「標準」 を 読み込んで 使う
@@ -15,7 +15,7 @@
 
 郵便データURL とは 「https://www.post.japanpost.jp/service/search/zipcode/download/utf/zip/utf_ken_all.zip」
 データ名 とは 「utf_ken_all.csv」
-時刻名 とは 「fetched.txt」
+時刻名 とは 「取得時刻.txt」
 
 # One row of the postal code data: the 5-digit municipality code, the 7-digit postal code, the prefecture, the municipality, the town area and their readings (katakana).
 町域行 とは
