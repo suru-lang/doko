@@ -51,7 +51,7 @@ jobs:
           brew list openssl@3 > /dev/null 2>&1 || brew install openssl@3
           echo "PKG_CONFIG_PATH=$(brew --prefix openssl@3)/lib/pkgconfig" >> "$GITHUB_ENV"
       - name: kumu を入れる
-        run: go install github.com/suru-lang/suru/cmd/kumu@v0.13.0
+        run: go install github.com/suru-lang/suru/cmd/kumu@v0.13.2
       - name: 作る
         run: |
           ~/go/bin/kumu 作る
@@ -113,7 +113,7 @@ jobs:
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-ca-certificates
       - name: kumu を入れる
-        run: go install github.com/suru-lang/suru/cmd/kumu@v0.13.0
+        run: go install github.com/suru-lang/suru/cmd/kumu@v0.13.2
       - name: 作る
         # 依存(http)にはシンボリックリンク(試験/サイト/外.txt)がある。git がふつうのファイルにすると
         # 組.lock の中身のハッシュと合わなくなるので、本物のシンボリックリンクとして取り出させる
@@ -167,8 +167,8 @@ jobs:
           $env:LOCALAPPDATA = "$env:RUNNER_TEMP\data"
           & "$env:D\bin\doko.exe" 35.681236 139.767125
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          # 取った時刻のファイルがあれば、次からは取り直さない(道に日本語があると Windows では書けない)
-          if (-not (Test-Path "$env:LOCALAPPDATA\doko\fetched.txt")) { exit 1 }
+          # 取った時刻のファイル(日本語の名前)が残れば、次からは取り直さない(する 0.13.2 から Windows でも書ける)
+          if (-not (Test-Path "$env:LOCALAPPDATA\doko\取得時刻.txt")) { exit 1 }
           $out = & "$env:D\bin\example.exe"
           $out
           if (-not ($out -contains "〒100-0005 東京都千代田区丸の内一丁目")) { exit 1 }

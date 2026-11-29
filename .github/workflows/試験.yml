@@ -30,10 +30,10 @@ jobs:
           brew list openssl@3 > /dev/null 2>&1 || brew install openssl@3
           echo "PKG_CONFIG_PATH=$(brew --prefix openssl@3)/lib/pkgconfig" >> "$GITHUB_ENV"
       - name: kumu と suruc を入れる
-        # 公開された する 0.13.0 で確かめる(README の「する 0.13.0 以上」)。する を上げるときは .readthedocs.yaml の版と一緒に上げる
+        # 公開された する 0.13.2 で確かめる(README の「する 0.13.0 以上」)。する を上げるときは .readthedocs.yaml の版と一緒に上げる
         run: |
-          go install github.com/suru-lang/suru/cmd/kumu@v0.13.0
-          go install github.com/suru-lang/suru/cmd/suruc@v0.13.0
+          go install github.com/suru-lang/suru/cmd/kumu@v0.13.2
+          go install github.com/suru-lang/suru/cmd/suruc@v0.13.2
       - name: 試験
         run: ~/go/bin/kumu 試験
       - name: 点検
@@ -53,7 +53,7 @@ jobs:
           check "〒900-0021 沖縄県那覇市泉崎一丁目" 26.2124 127.6809
           # 初めてのときは取ってくる(--データ のフォルダ)
           check "〒530-0005 大阪府大阪市北区中之島一丁目" --データ "$RUNNER_TEMP/別" 34.6937 135.5023
-          test -s "$RUNNER_TEMP/別/fetched.txt"
+          test -s "$RUNNER_TEMP/別/取得時刻.txt"
           # 候補が2つ以上なら 2 で終わる(長浜町沖浦 は 甲・乙・丙)
           set +e; "$D" 33.596547 132.470806; rc=$?; set -e; [ "$rc" = 2 ]
           "$D" -a 35.681236 139.767125

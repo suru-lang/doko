@@ -25,7 +25,7 @@ They need no Suru and no clang, but they use OpenSSL 3 for HTTPS:
 
 ### Building it
 
-With [Suru](https://github.com/suru-lang/suru) 0.13.0 or later (and OpenSSL, as for doko):
+With [Suru](https://github.com/suru-lang/suru) 0.13.2 or later (and OpenSSL, as for doko):
 
 ```sh
 cd libdoko
