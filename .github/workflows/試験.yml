@@ -53,7 +53,7 @@ jobs:
           check "〒900-0021 沖縄県那覇市泉崎一丁目" 26.2124 127.6809
           # 初めてのときは取ってくる(--データ のフォルダ)
           check "〒530-0005 大阪府大阪市北区中之島一丁目" --データ "$RUNNER_TEMP/別" 34.6937 135.5023
-          test -s "$RUNNER_TEMP/別/取得時刻.txt"
+          test -s "$RUNNER_TEMP/別/fetched.txt"
           # 候補が2つ以上なら 2 で終わる(長浜町沖浦 は 甲・乙・丙)
           set +e; "$D" 33.596547 132.470806; rc=$?; set -e; [ "$rc" = 2 ]
           "$D" -a 35.681236 139.767125
@@ -85,3 +85,19 @@ jobs:
         run: |
           ~/go/bin/suruc 道具/照合を確かめる.suru -o 出力/照合を確かめる
           出力/照合を確かめる "$RUNNER_TEMP/データ/doko"
+      - name: C のライブラリを確かめる
+        # libdoko/ を共有ライブラリに組み、試験・点検をして、例/main.c を C から動かして答えを比べる(データは上で取ったもの)
+        working-directory: libdoko
+        env:
+          XDG_DATA_HOME: ${{ runner.temp }}/データ
+        run: |
+          ~/go/bin/kumu 試験
+          ~/go/bin/kumu 点検
+          ~/go/bin/kumu 作る
+          cc 例/main.c -I出力 -L出力 -ldoko -Wl,-rpath,"$PWD/出力" -o 出力/例
+          出力/例 | tee 出力/例.txt
+          grep -qx '〒100-0005 東京都千代田区丸の内一丁目' 出力/例.txt
+          grep -qx '〒799-3404 愛媛県大洲市長浜町沖浦甲' 出力/例.txt
+          grep -q '^{"郵便番号":"0600001","都道府県":"北海道"' 出力/例.txt
+          grep -q '^error: .*その場所の住所は分かりません' 出力/例.txt
+          grep -q '^error: .*緯度『91』は -90 から 90 までです' 出力/例.txt

@@ -44,6 +44,22 @@ Other Suru programs can read the libraries `「doko/住所」` (coordinates to t
 郵便番号を見せする
 ```
 
+### Prebuilt files
+
+From version 0.2.0, each [release](https://github.com/suru-lang/doko/releases) has `doko-VERSION-PLATFORM.tar.gz` (`.zip` for Windows) for linux-amd64, linux-arm64, macos-arm64 and windows-amd64, made by the workflow `.github/workflows/配布.yml` when a release is published. Each has the command (`bin/doko`) and the C library (`lib/`, `include/doko.h`). They need no Suru and no clang, but they use OpenSSL 3 (`libssl3` on Linux, `brew install openssl@3` on macOS; the DLLs are included for Windows).
+
+### From C
+
+[`libdoko/`](libdoko/README.md) makes the library into a shared library that C, C++, Python, Go, Rust and so on can call (`libdoko.so`, `.dylib`, `.dll` and `doko.h`), with three functions:
+
+```c
+char *doko_address(double latitude, double longitude, const char *data_dir);
+char *doko_json(double latitude, double longitude, const char *data_dir);
+int64_t doko_update(const char *data_dir);
+```
+
+`doko_address(35.681236, 139.767125, "")` is 「〒100-0005 東京都千代田区丸の内一丁目」. The manual is [libdoko/README.md](libdoko/README.md).
+
 ## Usage
 
 ```sh
@@ -112,7 +128,7 @@ The rows for floors of buildings are not used. `道具/照合の例.tsv` has 300
 
 ## API documentation
 
-The API documentation of the libraries is made from the comments in `住所.suru`, `入力.suru` and `郵便.suru` (the files named by `文書` in `組.suru`): the head comment of each file and the comment right above each public definition, written in English. It is published at https://suru-lang-doko.readthedocs.io/en/latest/.
+The API documentation of the libraries is made from the comments in `住所.suru`, `入力.suru` and `郵便.suru` (the files named by `文書` in `組.suru`): the head comment of each file and the comment right above each public definition, written in English. It is published at https://doko.readthedocs.io/en/latest/.
 
 ```sh
 kumu 文書                                                            # writes docs/api/住所.md, 入力.md and 郵便.md

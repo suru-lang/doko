@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 sugarsweetrobotics(LICENSE)
+# The C library of doko: libdoko.so (.dylib, .dll) and doko.h, made by kumu 作る in this folder.
+#   char *doko_address(double latitude, double longitude, const char *data_dir);
+#   char *doko_json(double latitude, double longitude, const char *data_dir);
+#   int64_t doko_update(const char *data_dir);
+# A returned string is freed with doko_free. On an error a call returns NULL (or 0) and doko_last_error() has the reason.
+
+「doko/住所」 を 読み込む
+「doko/郵便」 を 読み込む
+「doko/命令」 を 読み込む
+「標準」 を 読み込んで 使う
+
+# The postal code and address of the place, as the doko command prints them without options: 「〒100-0005 東京都千代田区丸の内一丁目」,
+# or one line for each candidate postal code (joined with a newline, without one at the end). It asks the GSI reverse geocoder
+# and uses the postal code data in the folder d (「」 for the default folder; the data is downloaded the first time).
+# An error (no connection, a place outside Japan or on the sea, coordinates out of range) stops the call with the reason.
+小数 を 小数 で 文字列 から 住所文字取得する は 文字列 を 返す 入出力動作
+緯 を 経 で d から 住所文字取得する とは 以下の手順です
+  答 とは 緯 を 経 で d から 答え取得した 結果
+  （命令内の既定設定 で 答 を 命令内の出力作成する） の 文 を 末尾改行除去して 結果にする
+  以上です
+
+# The same answer as one JSON object, as `doko --json` prints it (`郵便番号` is null when it is not decided; the candidates are in `候補`).
+小数 を 小数 で 文字列 から JSON取得する は 文字列 を 返す 入出力動作
+緯 を 経 で d から JSON取得する とは 以下の手順です
+  答 とは 緯 を 経 で d から 答え取得した 結果
+  （答 を 命令内のJSON行にする） を 結果にする
+  以上です
+
+# Downloads the latest postal code data of Japan Post into the folder d (「」 for the default folder). The result is the number of rows.
+文字列 を データ取直する は 数 を 返す 入出力動作
+d を データ取直する とは 以下の手順です
+  場 とは d を 郵便内のデータ置場決定した 結果
+  r とは （場 を 郵便内のデータ更新する） を 試行した 結果
+  r を 成否中断して 結果にする
+  以上です
+
+# The answer for the coordinates, or a stop with the reason.
+小数 を 小数 で 文字列 から 答え取得する は 住所内の住所答え を 返す 入出力動作
+緯 を 経 で d から 答え取得する とは 以下の手順です
+  座 とは （（緯 を 文字列化する） と （経 を 文字列化する）） を 住所内の座標解釈して 成否中断する
+  r とは 座 を d で 住所内の住所取得した 結果
+  r を 成否中断して 結果にする
+  以上です
+
+（甲 と 文字列） の 成否 を 成否中断する は 甲 を 返す
+r を 成否中断する とは
+  もし r が
+    v の 成功 ならば v
+    理由 の 失敗 ならば 理由 を 中断する
+
+文字列 を 末尾改行除去する は 文字列 を 返す
+s を 末尾改行除去する とは もし s が 改行 で 末尾一致である ならば s から （s の 長さ - 1） を 先頭取得する そうでなければ s
+例えば （「a」 + 改行） を 末尾改行除去する は 「a」 です
+
+以下は外部に出す関数です
+  住所文字取得する は 「doko_address」
+  JSON取得する は 「doko_json」
+  データ取直する は 「doko_update」
+以上です
+
+答え取得する と 成否中断する と 末尾改行除去する は 非公開とする
